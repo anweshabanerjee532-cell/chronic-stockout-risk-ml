@@ -8,6 +8,23 @@
 
 This study uses a **simulated, cross-sectional dataset of 45,000 SKU summaries** to classify dataset-defined chronic stockouts (`stockout_frequency >= 0.20`). It compares five classifiers on 12 baseline variables and 16 policy-augmented variables, with one stratified 70/15/15 train/validation/test split and leakage-aware, training-only preprocessing. A subsequent **exploratory, post-hoc** analysis compares ML-based SKU review rankings with an interpretable safety-stock screening rule at fixed review capacities. Financial scenarios represent **hypothetical exposure and avoidance assumptions**, not realised savings or evidence of causal interventions.
 
+## Final Project — Version 3
+
+The final analysis is documented in:
+- QCommerce_Stockout_V3_Audited(2).ipynb
+- AMLBT_V3_Research_Evidence.zip
+
+The evidence archive contains 16 results tables and 9 figures.
+
+The study compares five machine-learning classifiers with
+a conventional inventory-screening rule and examines
+prediction performance, policy-variable dependence,
+screening uncertainty, and financial sensitivity.
+
+The analyses use simulated data. They do not establish
+future forecasting accuracy, actual cost savings, or
+independent external validation.
+
 ## Main findings
 
 - CatBoost with policy-augmented variables was chosen using **validation average precision (AP = 0.7897)**. On the test set, AP = **0.7692**, F1 = **0.6845**, and ROC-AUC = **0.8800**. LightGBM/policy had slightly higher test AP (**0.7710**), but was not selected using the validation rule.
