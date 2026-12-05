@@ -1,85 +1,78 @@
 # Machine Learning for Chronic Stockout Risk Assessment
 
-**Subtitle:** Implications for Quick-Commerce Inventory Planning  
-**Academic project:** Advanced Machine Learning in Business Transformation (AMLBT), Goa Institute of Management  
-**Authors:** Nishant Khandelwal, Anwesha Banerjee, Anisha Saha
+**Implications for Quick-Commerce Inventory Planning**  
+**Course:** Advanced Machine Learning in Business Transformation (AMLBT), Goa Institute of Management  
+**Authors:** Anwesha Banerjee, Anisha Saha, Nishant Khandelwal
 
-## Project overview
+## Research question and business decision
 
-This study uses a **simulated, cross-sectional dataset of 45,000 SKU summaries** to classify dataset-defined chronic stockouts (`stockout_frequency >= 0.20`). It compares five classifiers on 12 baseline variables and 16 policy-augmented variables, with one stratified 70/15/15 train/validation/test split and leakage-aware, training-only preprocessing. A subsequent **exploratory, post-hoc** analysis compares ML-based SKU review rankings with an interpretable safety-stock screening rule at fixed review capacities. Financial scenarios represent **hypothetical exposure and avoidance assumptions**, not realised savings or evidence of causal interventions.
+Can machine-learning risk rankings help inventory managers identify products exposed to **repeated stockouts** when they can investigate only a limited share of inventory? How do those rankings compare with conventional inventory rules when the objective is to identify chronic-risk cases, cover distinct affected products, or prioritise simulated shortage-cost exposure?
 
-## Final Project — Version 3
+The study evaluates **risk-based review prioritisation**, not automatic replenishment or experimentally proven stockout prevention. Two independently sourced synthetic inventory datasets support complementary analyses. Their targets, units of observation and simulation mechanisms are different; results are not pooled as though they came from one dataset.
 
-The final analysis is documented in:
-- QCommerce_Stockout_V3_Audited(2).ipynb
-- AMLBT_V3_Research_Evidence.zip
+## Study design
 
-The evidence archive contains 16 results tables and 9 figures.
+### Study A — Original inventory benchmark
 
-The study compares five machine-learning classifiers with
-a conventional inventory-screening rule and examines
-prediction performance, policy-variable dependence,
-screening uncertainty, and financial sensitivity.
+- **Source:** S. Nefedov, [Inventory and Stockout Optimization Dataset](https://www.kaggle.com/datasets/sergionefedov/inventory-and-stockout-optimization).
+- **Data:** 45,000 simulated SKU-level summaries, 28 fields.
+- **Target:** Dataset-defined chronic stockout, `stockout_occurred = (stockout_frequency >= 0.20)`; this is a **retrospective label**, not a future event prediction.
+- **Modelling:** Five classifiers, evaluated using the same stratified 70% training / 15% validation / 15% test split. Validation average precision determines the originally selected model.
+- **Decision analysis:** Model-versus-safety-stock-rule comparisons at 5%, 10% and 20% review capacities; policy-feature ablations, category-holdout stress tests, and assumption-based financial sensitivity.
+- **Primary selected result:** The validation-selected 16-feature CatBoost achieved validation AP **0.7897** and held-out test AP **0.7692**. At a 10% test review budget (675 of 6,750 SKU records), CatBoost identified **603** labelled chronic-risk SKUs, versus **608** for the conventional rule.
 
-The analyses use simulated data. They do not establish
-future forecasting accuracy, actual cost savings, or
-independent external validation.
+### Study B — Separately sourced pharmaceutical inventory simulation
 
-## Main findings
+- **Source:** [Pharmaceutical warehouse inventory optimisation repository](https://github.com/chandanc5525/pharma-inventory-optimization). The dataset is **synthetic pharmaceutical distribution data**, not observed quick-commerce transactions.
+- **Data:** 219,300 daily records for 300 SKU–warehouse combinations over 2024–2025.
+- **Target:** A future chronic-risk flag indicating **at least six stockout days during days t+1 through t+28**, constructed from sequential records. The 20% threshold concept is similar to Study A, but the temporal definition is different.
+- **Evaluation:** Chronological train/validation/test partitions with gaps separating future-label windows; screening at 5%, 10% and 20% daily review capacity.
+- **Harmonisation:** Six shared inventory concepts based on demand, variability, replenishment lead time and policy quantities. The original-trained **six-feature** model was evaluated on the second dataset without refitting. It is **not** the originally selected 16-feature CatBoost.
+- **Operational comparison:** Models trained on the pharmaceutical dataset additionally use information about current inventory and on-order quantities. At 10% daily review capacity, operational Logistic Regression captured **445 of 668 (66.62%)** positive daily prediction records, versus **242 (36.23%)** for the post-order reorder-gap rule. An exploratory pre-order version of the rule captured **248** records.
 
-- CatBoost with policy-augmented variables was chosen using **validation average precision (AP = 0.7897)**. On the test set, AP = **0.7692**, F1 = **0.6845**, and ROC-AUC = **0.8800**. LightGBM/policy had slightly higher test AP (**0.7710**), but was not selected using the validation rule.
-- At a **10% review capacity (675/6,750 test records)**, CatBoost's ranking identified **603** chronic-stockout-labelled records and the interpretable rule identified **608**. The selected records represented **27.88%** and **32.42%**, respectively, of the test set's simulated shortage-cost exposure.
-- These outcomes suggest **testing the simpler screening rule before investing in a more complex ML system**, not that either approach has been shown to prevent actual stockouts.
+These are **prediction records**, not independent products. The external test comparison and several subsequent analyses are exploratory, because the test period had already been inspected before those refinements were designed.
 
-## Repository structure
+## Managerial findings
 
-```text
-.
-├── README.md
-├── requirements.txt
-├── inventory_optimization.csv             # Original input CSV, if redistribution is permitted
-├── data_dictionary_inventory (2).csv
-├── EDA_ETL_Pipeline.ipynb             # Phase 1: original-data audit / EDA
-├── QCommerce_Stockout.ipynb      # Phases 2–4: model comparison and exploratory business analyses
-├── experiment_setup.json                  # To upload: checksum, splits, model settings
-├── outputs/                               # To upload: extracted experiment outputs
-│   ├── tables/                            # Metrics, ranking comparisons, financial sensitivity
-│   └── figures/                           # Six model and business graphics
-└── paper/                                 # Optional: submitted IEEE paper PDF
-```
+1. The preferred screening method depends on the **decision objective and review capacity**, not only average precision or ROC-AUC. Conventional rules remain competitive in the original benchmark and in held-out product categories.
+2. Policy variables help predict simulator-defined chronic risk, but the original dataset and the pharmaceutical dataset follow different safety-stock policy relationships. Transfer of a shared-feature model is limited, indicating sensitivity to the data-generating environment.
+3. Daily chronic-risk capture, coverage of **distinct affected SKU–warehouse combinations**, and simulated **shortage-cost exposure** are different measures. Better detection of recurrent stockout risk does not necessarily produce a higher cost-exposure ranking.
+4. Financial comparisons are **assumption-based**. Avoided fractions, review costs, holding/financing, expediting, spoilage and system costs were varied in sensitivity analyses. No actual prevention effect, savings, or causal return on investment was measured.
+5. A fixed 50/50 hybrid review policy was examined as an **exploratory** alternative; combining scores did not automatically improve all screening objectives.
 
-The `experiment_setup.json` and `outputs/` directories should be added when the research-evidence archive is unpacked. **GitHub does not automatically extract ZIP files**; upload the individual experiment files for browsing and verification.
+## Project files
 
-## Source data
+**Primary executable notebooks**
 
-**Source:** S. Nefedov, *Inventory and Stockout Optimization Dataset*, Kaggle  
-https://www.kaggle.com/datasets/sergionefedov/inventory-and-stockout-optimization
+- `EDA_ETL_Pipeline.ipynb` — initial source-data inspection and EDA.
+- `QCommerce_Stockout_V3_Financial_Uncertainty.ipynb` — Study A, original model comparisons, methodological checks and financial uncertainty extension.
+- `External_Stockout_Validation_Harmonized_Audited.ipynb` — Study B, matched-feature model transfer, operational refitting and dated inventory-review comparisons.
 
-The input must be saved as `inventory_optimization.csv` in the notebook working directory. Its original SHA-256 was recorded as:
+**Supporting evidence archives** (where uploaded to this repository)
 
-`bef1c3cd6d53ce8c4397bb47d0dc4564941ee842ecdf984dba696860948347a6`
+- `AMLBT_V3_Research_Evidence.zip` — earlier V3 experiment results; **historical archive**, not the complete set of subsequent findings.
+- `Aligned_External_Harmonization_Audited_Evidence.zip` — harmonised external-study tables, policy audits and uncertainty analyses.
+- `AMLBT_Financial_Feedback_Update.zip` — financial uncertainty assumptions, tables and revised original notebook.
+- `AMLBT_Category_Holdout_Validation_Evidence.zip` — six-category holdout stress test, results and paired uncertainty.
 
-The original data comprise 45,000 records, 28 fields, 13,798 positive labels and 31,202 negative labels. If data redistribution is not allowed by the source licence, obtain the CSV from Kaggle directly instead of uploading a copy.
+The previous `QCommerce_Stockout.ipynb` and `QCommerce_Stockout_V3.ipynb` remain as **earlier research versions**. They should not be used as the final reproduction entry points. ZIP archives are not automatically extracted by GitHub; download them to access the enclosed CSV, figures and methodological records.
 
-## Reproduction instructions
+The current four-page IEEE manuscript is maintained in Overleaf. Its numerical conclusions should match the primary notebooks and the evidence files. Any uploaded manuscript PDF is a snapshot of the corresponding Overleaf version.
 
-1. Install Python dependencies with `pip install -r requirements.txt`, or open both notebooks in Google Colab. If using Colab, its package versions may differ from those recorded below.
-2. Download the **original** source CSV from Kaggle and put `inventory_optimization.csv` in the current notebook working directory (or upload it to the Colab Files panel).
-3. Run **`EDA_ETL_Pipeline.ipynb`** top to bottom to verify schema, label definition and audit statistics. This notebook also generates a cleaned EDA file, but the model notebook intentionally uses the **original unscaled CSV**.
-4. Run **`QCommerce_Stockout.ipynb`** top to bottom to reproduce the five-model comparison, plots, exploratory rule benchmark and financial sensitivity tables.
-5. Compare the generated results with the archived files in `outputs/` and the experiment settings in `experiment_setup.json`.
+## Reproduction guidance
 
-**Recorded model-run environment:** Python 3.13.18; pandas 2.2.3; NumPy 2.4.6; scikit-learn 1.6.1; XGBoost 3.4.1; LightGBM 4.6.0; CatBoost 1.2.10; Matplotlib 3.10.0. Seaborn is additionally used by the EDA notebook.
+1. Obtain `inventory_optimization.csv` from the original Kaggle source (or use the repository copy **only if redistribution is permitted**). Original source checksum (SHA-256): `bef1c3cd6d53ce8c4397bb47d0dc4564941ee842ecdf984dba696860948347a6`.
+2. Obtain the pharmaceutical repository archive from its linked source as `pharma-inventory-optimization-main.zip`. The external notebook reads the original inventory CSV **and** the pharmaceutical archive; it does not generate them.
+3. Open each primary notebook in Google Colab or Jupyter. Follow its initial input-path cells and install the pinned dependencies noted in the notebook. Package versions can differ across Colab sessions, so check the notebook's recorded environment and `requirements.txt` rather than assuming the environments are identical.
+4. Run the original and external notebooks **independently** from top to bottom. Compare their generated tables with the corresponding evidence archives. The financial and category-holdout archives also contain executed code and settings for the supplementary checks.
+5. Interpret Study A's record-level split and Study B's chronological split separately. No single frozen 16-feature classifier has been shown to work unchanged in both datasets.
 
-## Methodological safeguards and limitations
+## Methodological limits
 
-- SKU identifier, target-defining frequency, realised shortages/demand, realised costs, and hindsight optimisation fields are **excluded from the classifier predictors**.
-- Baseline features include `ignores_lead_time_variability`, which is itself a policy-design flag; the policy-augmented set adds **four further policy quantities**.
-- Fixed model configurations were used; **no cross-validated hyperparameter optimisation** was conducted.
-- Random record splitting of synthetic SKU summaries does **not** establish future-period forecasting or live quick-commerce performance.
-- The conventional rule and review-capacity comparison were analysed **after inspecting the original model test results**. This is an exploratory benchmark, not a fresh confirmatory holdout evaluation.
-- All proposed cost reductions are assumption-driven sensitivity scenarios, **not measured savings or ROI**.
+Both sources are **synthetic**. The original simulation generator code and a new comparable draw were not available. The original target is deterministically constructed from the `stockout_frequency` field; this source field is excluded from model inputs. Policy-feature relationships were audited but full prediction-time provenance in the original undated summaries cannot be proven. Category-holdout experiments are internal robustness tests, not a fresh simulator replication. The pharmaceutical study provides external-simulation evidence about the **methodology**, not prospective validation of the original fitted 16-feature model. Financial values describe exposure and assumptions, not observed intervention outcomes.
 
-## Paper and attribution
+## Code availability and AI-use disclosure
 
-The accompanying IEEE-format paper reports the experiments, financial sensitivities, limitations and managerial recommendation. Generative AI assisted with code development, debugging, figures and drafting; the authors remain responsible for checking the scientific claims, code and submitted materials.
+The IEEE paper and this repository document the study's methods, figures, model comparisons, limitations and supporting evidence. The authors used **ChatGPT (OpenAI)** to assist with research design, methodological development, mathematical verification, coding, data analysis, interpretation of results, figure preparation and manuscript preparation. **The authors reviewed and validated the AI-assisted work and take full responsibility for its accuracy, integrity, and originality.**
+
+No similarity or AI-detection scores are reported in the project manuscript.
